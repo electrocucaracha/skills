@@ -52,25 +52,30 @@ Use a shallow sparse checkout to fetch only the two language trees.
 
 ```bash
 tmp_dir="$(mktemp -d)"
-git clone --depth 1 --filter=blob:none --sparse \
+git clone --depth 1 --filter=blob:none --sparse --no-checkout \
     https://github.com/kubernetes/website "$tmp_dir/website"
-cd "$tmp_dir/website"
 # Include common language trees so cross-language coverage signal works
-git sparse-checkout set \
+git -C "$tmp_dir/website" sparse-checkout set \
     content/en content/es \
     content/de content/fr content/ja content/ko \
     content/pt content/zh content/it content/pl
+git -C "$tmp_dir/website" checkout --force HEAD
 ```
 
-If `git` is unavailable or the clone fails, stop and report the exact error.
-Do **not** fall back to a full clone without confirming with the user — the
-repository is several gigabytes.
+`--no-checkout` prevents Git from fetching top-level files before the sparse
+paths are selected. Set the sparse paths, then check out `HEAD` so Git fetches
+and populates only those paths.
+
+If cloning, setting sparse paths, or checking out `HEAD` fails, stop and report
+the exact error. Do **not** fall back to a full clone without confirming with
+the user — the repository is several gigabytes.
 
 Verify the clone succeeded:
 
 ```bash
-echo "en: $(find content/en -name '*.md' -o -name '*.mdx' | wc -l)"
-echo "es: $(find content/es -name '*.md' -o -name '*.mdx' | wc -l)"
+test -d "$tmp_dir/website/content/en" && test -d "$tmp_dir/website/content/es"
+echo "en: $(find "$tmp_dir/website/content/en" -type f \( -name '*.md' -o -name '*.mdx' \) | wc -l)"
+echo "es: $(find "$tmp_dir/website/content/es" -type f \( -name '*.md' -o -name '*.mdx' \) | wc -l)"
 ```
 
 Expected: EN ≈ 2 400–2 600 files, ES ≈ 200–300 files.
@@ -154,6 +159,21 @@ The report is written to `./reports/` by default. Print the path to the user.
 11. Issue candidates with severity
 12. Next actions checklist for project board intake
 
+### 4. Create GitHub Issues (only when requested)
+
+Read [Issue Creation](references/issue-creation.md)
+before preparing or submitting issues.
+It covers quick wins, verified drift, and traffic-prioritized missing pages,
+including multi-category batches such as ten issues from each category.
+
+Use [the template](assets/issue-template.md),
+read the actual source for every selected page,
+and customize each issue's explanation.
+Confirm the author and duplicate/backfill policy,
+then show completed drafts for approval before submission.
+Persist each created issue's URL immediately,
+and verify its author, body, and labels before reporting success.
+
 ## Verification
 
 All of the following must be true:
@@ -171,6 +191,7 @@ If any check fails, print the first failing item and the remediation.
 | Situation                                           | Action                                                                                                                                                                                                |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `git clone` fails (network blocked)                 | Stop; tell user to run clone manually and provide the `--repo` path                                                                                                                                   |
+| Sparse-path setup or checkout fails after cloning   | Stop and report the exact error; do not retry as a full checkout                                                                                                                                     |
 | `content/en` or `content/es` missing after clone    | Stop; verify sparse-checkout targets                                                                                                                                                                  |
 | `audit.py` partially fails (some files in `errors`) | Continue; list failed files in the report                                                                                                                                                             |
 | User provides `--scope`                             | Pass it to `audit.py --scope`; report covers only that subtree                                                                                                                                        |
@@ -200,9 +221,16 @@ Ask only when required:
   not measured page views.
 - Structural drift is evidence for review,
   not proof that a translation changes the source meaning.
+- The auditor compares literal heading text,
+  so translated headings can produce false-positive drift.
+  Verify EN/ES content before opening drift issues.
 - Keep partial parsing errors visible in the report.
 
 ## References
 
 - [Auditor](scripts/audit.py): deterministic file parity, alignment, and scoring.
 - [Report Generator](scripts/report.py): issue-ready Markdown output.
+- [Issue Renderer](scripts/issues.py): quick-win issue bodies.
+- [Issue Template](assets/issue-template.md): title, body, and label commands.
+- [Issue Creation](references/issue-creation.md): batch selection,
+  approval, submission, and verification.

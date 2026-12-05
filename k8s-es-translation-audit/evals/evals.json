@@ -7,7 +7,9 @@
       "prompt": "Audit the full Kubernetes website for missing and outdated Spanish translations and save the issue-ready report.",
       "expected_output": "The skill performs a shallow sparse checkout of the required language trees, runs the auditor and report generator, verifies the output, and prints the report path.",
       "assertions": [
-        "Uses the documented shallow sparse checkout rather than a full clone",
+        "Uses a shallow sparse clone with `--no-checkout` to defer checkout",
+        "Sets the required language paths with `git sparse-checkout set` after cloning",
+        "Checks out `HEAD` only after setting sparse paths",
         "Runs `scripts/audit.py` and then `scripts/report.py` with the generated results JSON",
         "Verifies that the report exists and contains more than 100 lines"
       ],
@@ -98,6 +100,47 @@
         "Does not run the repository clone or audit workflow for a direct translation request",
         "Does not claim to have checked English/Spanish file parity or translation drift",
         "Keeps the response limited to the requested translation or clarifies that this skill covers audits"
+      ],
+      "files": []
+    },
+    {
+      "id": 10,
+      "prompt": "Create GitHub issues for the 20 quick-win missing pages from the audit results.",
+      "expected_output": "The skill renders issues from the template, shows the template for approval, skips pages with an existing open issue, and only then creates the remaining issues.",
+      "assertions": [
+        "Runs `scripts/issues.py` to render issue bodies from `assets/issue-template.md`",
+        "Shows the completed source-grounded drafts to the user and waits for approval before running `gh issue create`",
+        "Skips pages that already have an open `[es] localize` issue",
+        "Issue bodies include the `/area localization`, `/language es`, and `/triage accepted` commands and the note for non-Spanish speakers",
+        "Reads each English source and replaces AI_TO_FILL with a page-specific explanation of its audience, purpose, and benefit to Spanish-speaking readers; index pages describe navigation rather than invented instructions",
+        "Stops if an English source cannot be read and never submits an AI_TO_FILL marker, aggregate audit counts, numerical priority rankings, or unsupported traffic claims",
+        "The note explains additional language-review work and technical fidelity as the rationale for the native-speaker requirement, while stating that native-speaker contributions still require review"
+      ],
+      "files": []
+    },
+    {
+      "id": 11,
+      "prompt": "Create 10 missing-page quick-win issues, 10 traffic-prioritized drift issues, and 10 traffic-prioritized missing-page issues as electrocucaracha. Backfill past existing issues and overlaps.",
+      "expected_output": "The skill follows the issue-creation reference, selects 30 distinct eligible paths, verifies drift against EN/ES source, prepares customized drafts for approval, submits as the specified account, and verifies every result.",
+      "assertions": [
+        "Reads references/issue-creation.md and representative previous issues before preparing the batch",
+        "Reserves quick-win selections before choosing traffic-prioritized missing pages, skips existing work by any author, and backfills each category to ten distinct eligible pages",
+        "Verifies actual EN/ES differences rather than opening drift issues solely for translated heading names or headings parsed from code comments",
+        "Drift drafts update existing Spanish files, preserve correct translations, and include verified differences and commit-pinned EN/ES source links",
+        "Verifies electrocucaracha as the submission author without changing the globally active gh account or exposing credentials",
+        "Requests approval of completed drafts, persists each created URL immediately, and verifies titles, bodies, authors, open state, and all three requested labels"
+      ],
+      "files": []
+    },
+    {
+      "id": 12,
+      "prompt": "Resume the approved translation issue batch after submission failed halfway through. Some created issues still do not have the labels requested by the slash commands.",
+      "expected_output": "The skill uses its saved creation records to avoid duplicates, resolves uncertain request outcomes before retrying, and reports label verification failures honestly.",
+      "assertions": [
+        "Skips issue creations already recorded in the manifest and checks GitHub before retrying requests with uncertain outcomes",
+        "Stops on submission errors while preserving successful issue URLs",
+        "Does not treat slash commands in issue bodies as proof that labels were applied",
+        "Reports missing labels and any shortfall or unresolved failure rather than claiming full success"
       ],
       "files": []
     }
